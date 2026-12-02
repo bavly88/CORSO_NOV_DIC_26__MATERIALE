@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schema task-client React</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: didattico e asciutto, per una classe di adulti
+   IDEA: la tavola di architettura di un'app, come una sezione tecnica
+   PICTURE: i componenti annidati (provider dentro provider) con api.js, localStorage e Laravel a lato
+   COLOUR and TYPE: bianco, inchiostro, verde segnale per la parte di autenticazione; Space Grotesk + Inter
+   LAYOUT: titolo, schema grande, poi rotte, navigazione e file in tabelle */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f0d);--ink:light-dark(#0b0b10,#e8efe9);--mute:light-dark(#5a6068,#9aa6a0);--line:light-dark(#d9dde2,#2a332e);--g:light-dark(#00a862,#2fd08a);--gm:light-dark(#eafaf2,#10261b);--panel:light-dark(#f5f6f8,#141a17);--red:light-dark(#c0362c,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-top:8px}
+p{max-width:70ch}
+.lead{color:var(--mute);font-size:17px;margin:0 0 20px}
+code,.mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em}
+code{background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block;max-width:1100px}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin:14px 0 0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:8px}
+.sw{width:14px;height:14px;border-radius:3px;border:1.5px solid var(--ink)}
+.sw.g{background:var(--gm);border-color:var(--g)}
+.sw.d{border-style:dashed}
+.full{background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:14px;color:var(--mute)}
+.yes{color:var(--g);font-weight:600}.no{color:var(--mute)}
+.note{border-left:3px solid var(--g);background:var(--gm);padding:14px 18px;border-radius:0 8px 8px 0;max-width:80ch;margin:20px 0 0}
+.note.warn{border-color:var(--red);background:transparent}
+.scroll{overflow-x:auto}
+
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs div{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px);display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;display:flex;align-items:center;min-height:48px;padding:0 16px;color:var(--mute);text-decoration:none;font-family:"Space Grotesk",sans-serif;font-weight:500;border-bottom:3px solid transparent}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-selected=true]{color:var(--ink);border-bottom-color:var(--g)}
+.tabs a:focus-visible{outline:2px solid var(--g);outline-offset:-2px}
+.panel[hidden]{display:none}
+.top{padding-bottom:16px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <h1>task-client: come è fatta l'app React</h1>
+  <p class="lead">Progetto <code>giorno-12-start/task-client</code> — React 18, React Router 6, Vite 5. Parla con l'API Laravel su <code>http://localhost:8000</code> (variabile <code>VITE_API_URL</code> nel file <code>.env</code>).</p>
+</header>
+<nav class="tabs" aria-label="Sezioni"><div role="tablist">
+  <a href="#schema" role="tab" id="t-schema" aria-controls="schema">Schema</a>
+  <a href="#rotte" role="tab" id="t-rotte" aria-controls="rotte">Rotte</a>
+  <a href="#navigazione" role="tab" id="t-navigazione" aria-controls="navigazione">Chi manda dove</a>
+  <a href="#file" role="tab" id="t-file" aria-controls="file">I file</a>
+</div></nav>
+
+<section class="band panel" id="schema" role="tabpanel" aria-labelledby="t-schema">
+
+  <figure>
+    <svg viewBox="0 0 1000 620" role="img" aria-label="Componenti annidati: BrowserRouter contiene AuthProvider che contiene App, con Nav e Routes. Le rotte protette passano per ProtectedRoute. Le pagine chiamano api.js, che legge il token da localStorage e chiama Laravel; un 401 riporta a /login.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker>
+      </defs>
+      <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+        <!-- contenitori annidati -->
+        <rect x="20" y="20" width="640" height="580" rx="10" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
+        <text x="36" y="44" font-weight="600">index.html → &lt;div id="root"&gt;  ·  main.jsx monta tutto (StrictMode)</text>
+
+        <rect x="40" y="60" width="600" height="525" rx="10" fill="var(--panel)" stroke="currentColor"/>
+        <text x="56" y="84" font-weight="600">&lt;BrowserRouter&gt;</text>
+        <text x="190" y="84" fill="var(--mute)">gestisce l'URL: useNavigate, useParams, Link</text>
+
+        <rect x="60" y="100" width="560" height="470" rx="10" fill="var(--gm)" stroke="var(--g)" stroke-width="2"/>
+        <text x="76" y="124" font-weight="600">&lt;AuthProvider&gt;</text>
+        <text x="190" y="124" fill="var(--mute)">AuthContext.jsx: token, user, login(), logout(), isLogged</text>
+
+        <rect x="80" y="140" width="520" height="415" rx="10" fill="var(--bg)" stroke="currentColor"/>
+        <text x="96" y="164" font-weight="600">&lt;App&gt;</text>
+        <text x="150" y="164" fill="var(--mute)">App.jsx</text>
+
+        <rect x="100" y="178" width="480" height="48" rx="8" fill="none" stroke="currentColor"/>
+        <text x="116" y="200" font-weight="600">&lt;Nav&gt;</text>
+        <text x="116" y="217" fill="var(--mute)">link "Nuovo task", nome utente, "Esci" → POST /logout</text>
+
+        <rect x="100" y="240" width="480" height="300" rx="8" fill="none" stroke="currentColor"/>
+        <text x="116" y="262" font-weight="600">&lt;Routes&gt;</text>
+        <text x="116" y="282" fill="var(--mute)" font-size="12">percorso</text>
+        <text x="270" y="282" fill="var(--mute)" font-size="12">guardia</text>
+        <text x="430" y="282" fill="var(--mute)" font-size="12">pagina</text>
+
+        <!-- righe delle rotte -->
+        <g font-family="JetBrains Mono,Consolas,monospace" font-size="12.5">
+          <text x="116" y="315">/login</text>
+          <text x="116" y="355">/</text>
+          <text x="116" y="395">/tasks/new</text>
+          <text x="116" y="435">/tasks/:id</text>
+          <text x="116" y="475">/tasks/:id/edit</text>
+          <text x="116" y="515">*</text>
+        </g>
+        <g fill="var(--gm)" stroke="var(--g)" stroke-width="1.5">
+          <rect x="262" y="336" width="140" height="28" rx="6"/><rect x="262" y="376" width="140" height="28" rx="6"/>
+          <rect x="262" y="416" width="140" height="28" rx="6"/><rect x="262" y="456" width="140" height="28" rx="6"/>
+        </g>
+        <g font-size="12.5"><text x="274" y="355">ProtectedRoute</text><text x="274" y="395">ProtectedRoute</text><text x="274" y="435">ProtectedRoute</text><text x="274" y="475">ProtectedRoute</text></g>
+        <g fill="none" stroke="currentColor"><rect x="422" y="296" width="140" height="28" rx="6"/><rect x="422" y="336" width="140" height="28" rx="6"/><rect x="422" y="376" width="140" height="28" rx="6"/><rect x="422" y="416" width="140" height="28" rx="6"/><rect x="422" y="456" width="140" height="28" rx="6"/></g>
+        <g font-weight="600" font-size="12.5"><text x="434" y="315">Login</text><text x="434" y="355">TaskList</text><text x="434" y="395">TaskForm</text><text x="434" y="435">TaskDetail</text><text x="434" y="475">TaskForm</text></g>
+        <text x="434" y="515" fill="var(--mute)">"Pagina non trovata"</text>
+        <g stroke="currentColor" marker-end="url(#ar)"><line x1="402" y1="350" x2="420" y2="350"/><line x1="402" y1="390" x2="420" y2="390"/><line x1="402" y1="430" x2="420" y2="430"/><line x1="402" y1="470" x2="420" y2="470"/></g>
+        <!-- redirect della guardia -->
+        <path d="M262 350 H240 V310 H418" fill="none" stroke="var(--red)" stroke-dasharray="4 3" marker-end="url(#arR)"/>
+        <text x="174" y="336" fill="var(--red)" font-size="11.5">senza token</text>
+
+        <!-- colonna destra -->
+        <rect x="720" y="90" width="260" height="90" rx="10" fill="var(--gm)" stroke="var(--g)" stroke-width="2"/>
+        <text x="736" y="116" font-weight="600">localStorage del browser</text>
+        <text x="736" y="138" class="mono" font-family="JetBrains Mono,Consolas,monospace" font-size="12">token</text>
+        <text x="736" y="158" font-family="JetBrains Mono,Consolas,monospace" font-size="12">user (JSON)</text>
+
+        <rect x="720" y="270" width="260" height="110" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="736" y="296" font-weight="600">api.js</text>
+        <text x="736" y="318" fill="var(--mute)">fetch + header Accept JSON</text>
+        <text x="736" y="338" fill="var(--mute)">Authorization: Bearer token</text>
+        <text x="736" y="358" fill="var(--mute)">get · post · put · delete</text>
+
+        <rect x="720" y="470" width="260" height="110" rx="10" fill="var(--panel)" stroke="currentColor" stroke-dasharray="5 4"/>
+        <text x="736" y="496" font-weight="600">task-api (Laravel)</text>
+        <text x="736" y="518" fill="var(--mute)">localhost:8000, senza /api</text>
+        <text x="736" y="538" fill="var(--mute)">auth:sanctum sulle rotte</text>
+        <text x="736" y="558" fill="var(--mute)">protette → 401 se no token</text>
+
+        <!-- frecce -->
+        <path d="M620 135 H718" fill="none" stroke="var(--g)" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+        <text x="628" y="128" font-size="11.5">legge / scrive</text>
+        <path d="M580 325 H718" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+        <text x="600" y="318" font-size="11.5">le pagine</text><text x="600" y="342" font-size="11.5">chiamano</text>
+        <path d="M580 202 H690 V300 H718" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+        <text x="600" y="196" font-size="11.5">logout</text>
+        <path d="M850 268 V182" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+        <text x="858" y="230" font-size="11.5">legge il token</text>
+        <path d="M820 382 V468" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+        <text x="738" y="430" font-size="11.5">richiesta</text>
+        <path d="M900 468 V382" fill="none" stroke="var(--red)" stroke-dasharray="4 3" marker-end="url(#arR)"/>
+        <text x="908" y="420" font-size="11.5" fill="var(--red)">401 →</text>
+        <text x="908" y="436" font-size="11.5" fill="var(--red)">svuota e</text>
+        <text x="908" y="452" font-size="11.5" fill="var(--red)">va a /login</text>
+      </g>
+    </svg>
+    <figcaption>Ogni componente sta dentro quello che lo contiene: per questo <code>Nav</code> e le pagine possono usare <code>useAuth()</code> e <code>useNavigate()</code>. Le frecce rosse tratteggiate sono i due punti in cui l'app manda l'utente al login.</figcaption>
+  </figure>
+  <ul class="legend">
+    <li><span class="sw g"></span>parte che riguarda l'autenticazione</li>
+    <li><span class="sw"></span>componente o modulo dell'app</li>
+    <li><span class="sw d"></span>fuori dall'app React</li>
+  </ul>
+</section>
+
+<section class="band panel" id="rotte" role="tabpanel" aria-labelledby="t-rotte">
+  <h2>Le rotte</h2>
+  <p>Definite in <code>App.jsx</code>. Quattro su cinque sono avvolte in <code>ProtectedRoute</code>.</p>
+  <table class="stack">
+    <thead><tr><th>Percorso</th><th>Pagina</th><th>Protetta</th><th>Chiamate all'API</th></tr></thead>
+    <tbody>
+      <tr><td><code>/login</code></td><td>Login.jsx</td><td class="no">no</td><td><code>POST /login</code></td></tr>
+      <tr><td><code>/</code></td><td>TaskList.jsx</td><td class="yes">sì</td><td><code>GET /tasks?q=…&amp;page=…</code>, <code>DELETE /tasks/{id}</code></td></tr>
+      <tr><td><code>/tasks/new</code></td><td>TaskForm.jsx</td><td class="yes">sì</td><td><code>GET /projects</code>, <code>GET /tags</code>, <code>POST /tasks</code></td></tr>
+      <tr><td><code>/tasks/:id</code></td><td>TaskDetail.jsx</td><td class="yes">sì</td><td><code>GET /tasks/{id}</code>, <code>DELETE /tasks/{id}</code></td></tr>
+      <tr><td><code>/tasks/:id/edit</code></td><td>TaskForm.jsx</td><td class="yes">sì</td><td><code>GET /projects</code>, <code>GET /tags</code>, <code>GET /tasks/{id}</code>, <code>PUT /tasks/{id}</code></td></tr>
+      <tr><td><code>*</code></td><td>testo in App.jsx</td><td class="no">no</td><td>nessuna</td></tr>
+    </tbody>
+  </table>
+  <p class="note">La stessa pagina <code>TaskForm</code> serve sia per creare sia per modificare: se nell'URL c'è <code>:id</code> (<code>isEdit</code> vero) carica il task e alla fine fa <code>PUT</code>, altrimenti fa <code>POST</code>.</p>
+</section>
+
+<section class="band panel" id="navigazione" role="tabpanel" aria-labelledby="t-navigazione">
+  <h2>Chi manda dove</h2>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Da</th><th>Azione</th><th>Va a</th><th>Come</th></tr></thead>
+    <tbody>
+      <tr><td>qualunque rotta protetta</td><td>nessun token in localStorage</td><td><code>/login</code></td><td><code>&lt;Navigate replace&gt;</code> in ProtectedRoute</td></tr>
+      <tr><td>qualunque pagina</td><td>l'API risponde 401</td><td><code>/login</code></td><td><code>window.location.href</code> in api.js (ricarica la pagina)</td></tr>
+      <tr><td>Login</td><td>credenziali giuste</td><td><code>/</code></td><td><code>login(token, user)</code> poi <code>navigate('/')</code></td></tr>
+      <tr><td>Nav</td><td>clic su "Esci"</td><td><code>/login</code></td><td><code>POST /logout</code>, <code>logout()</code>, <code>navigate</code></td></tr>
+      <tr><td>TaskList</td><td>Apri / Modifica</td><td><code>/tasks/:id</code>, <code>/tasks/:id/edit</code></td><td><code>&lt;Link&gt;</code></td></tr>
+      <tr><td>TaskForm</td><td>Salva riuscito</td><td><code>/</code></td><td><code>navigate('/', {state:{flash}})</code></td></tr>
+      <tr><td>TaskForm</td><td>Annulla</td><td>pagina precedente</td><td><code>navigate(-1)</code></td></tr>
+      <tr><td>TaskDetail</td><td>Elimina riuscito</td><td><code>/</code></td><td><code>navigate('/', {state:{flash}})</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Il messaggio verde ("Task creato.", "Task eliminato.") viaggia nello <code>state</code> della navigazione. TaskList lo legge con <code>useLocation()</code> e poi svuota la history con <code>replaceState</code>, così a un refresh non ricompare.</p>
+</section>
+
+<section class="band panel" id="file" role="tabpanel" aria-labelledby="t-file">
+  <h2>I file, uno per uno</h2>
+  <table class="stack">
+    <thead><tr><th>File</th><th>Ruolo</th><th>Stato e hook usati</th></tr></thead>
+    <tbody>
+      <tr><td><code>main.jsx</code></td><td>Punto di ingresso: monta l'app in <code>#root</code> e la avvolge in BrowserRouter e AuthProvider.</td><td>—</td></tr>
+      <tr><td><code>AuthContext.jsx</code></td><td>Tiene token e utente, li copia in localStorage per sopravvivere al refresh.</td><td><code>useState</code> con inizializzatore che legge localStorage; espone <code>useAuth()</code></td></tr>
+      <tr><td><code>api.js</code></td><td>Unico punto delle chiamate HTTP. Aggiunge il token, gestisce 401, 204 e gli errori 4xx/5xx.</td><td>Nessun hook: è un modulo JavaScript normale</td></tr>
+      <tr><td><code>App.jsx</code></td><td>Layout (Nav + main) e tabella delle rotte.</td><td>—</td></tr>
+      <tr><td><code>components/Nav.jsx</code></td><td>Barra in alto: cambia in base a <code>isLogged</code>.</td><td><code>useAuth</code>, <code>useNavigate</code></td></tr>
+      <tr><td><code>components/ProtectedRoute.jsx</code></td><td>Mostra la pagina se c'è un token, altrimenti redirect a /login.</td><td><code>useAuth</code></td></tr>
+      <tr><td><code>pages/Login.jsx</code></td><td>Form email/password; 422 = credenziali sbagliate.</td><td><code>useState</code> × 4, <code>useAuth</code>, <code>useNavigate</code></td></tr>
+      <tr><td><code>pages/TaskList.jsx</code></td><td>Elenco con ricerca, paginazione, eliminazione e messaggio flash.</td><td><code>useState</code> × 8, <code>useEffect</code> × 2, <code>useLocation</code></td></tr>
+      <tr><td><code>pages/TaskDetail.jsx</code></td><td>Scheda di un task; gestisce 403 (non tuo) e 404.</td><td><code>useParams</code>, <code>useState</code> × 2, <code>useEffect</code></td></tr>
+      <tr><td><code>pages/TaskForm.jsx</code></td><td>Crea o modifica; mostra sotto ogni campo gli errori 422 di Laravel.</td><td><code>useParams</code>, <code>useState</code> × 11, <code>useEffect</code>, <code>Promise.all</code></td></tr>
+    </tbody>
+  </table>
+  <p class="note warn"><code>ProtectedRoute</code> controlla solo che in localStorage ci sia una stringa <code>token</code>, non che sia valida. Un token scaduto fa aprire la pagina; è il primo 401 di Laravel, intercettato da <code>api.js</code>, a riportare al login.</p>
+</section>
+
+<script>
+{
+  const ids=['schema','rotte','navigazione','file']
+  function show(){
+    const h=location.hash.slice(1)
+    const cur=ids.includes(h)?h:'schema'
+    for(const id of ids){
+      document.getElementById(id).hidden=id!==cur
+      const t=document.getElementById('t-'+id)
+      t.setAttribute('aria-selected',id===cur)
+      t.tabIndex=id===cur?0:-1
+    }
+  }
+  document.querySelector('[role=tablist]').addEventListener('keydown',e=>{
+    if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return
+    const i=ids.indexOf(location.hash.slice(1)||'schema')
+    const n=ids[(i+(e.key==='ArrowRight'?1:ids.length-1))%ids.length]
+    location.hash=n
+    document.getElementById('t-'+n).focus()
+  })
+  addEventListener('hashchange',()=>{show();scrollTo(0,0)})
+  show()
+}
+</script>
+</body>
+</html>
